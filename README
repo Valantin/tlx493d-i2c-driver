@@ -1,0 +1,25 @@
+# TLX493D I2C Driver
+
+A driver implementation for the TLX493D magnetic sensor via I2C interface.
+
+## Overview
+
+This driver provides a simple interface to communicate with the TLX493D 3D magnetic sensor using the I2C protocol.
+
+## Features
+
+- I2C communication with TLX493D sensor
+- Read magnetic field data (X, Y, Z axes)
+- Temperature reading support
+- Low power mode configuration
+- Configurable sensor settings
+
+## Hardware Requirements
+
+- TLX493D magnetic sensor
+- I2C-capable microcontroller or development board
+- Pull-up resistors on SDA and SCL lines (typically 4.7kΩ)
+
+## Installation
+
+Clone this repository and include the driver files in your project:
