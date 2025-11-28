@@ -65,25 +65,22 @@ static int tlx493d_i2c_sample_fetch(const struct device *dev, enum sensor_channe
 	uint8_t bx_msb = data->rx.regs.bx_msb;
 	uint8_t by_msb = data->rx.regs.by_msb;
 	uint8_t bz_msb = data->rx.regs.bz_msb;
-//	uint8_t bx_lsb = TLX493D_I2C_GET_BITS(data->rx.regs.reg4, 0xF0, 4);
-//	uint8_t by_lsb = TLX493D_I2C_GET_BITS(data->rx.regs.reg4, 0x0F, 0);
-//	uint8_t bz_lsb = TLX493D_I2C_GET_BITS(data->rx.regs.reg5, 0x0F, 0);
 	uint8_t bx_lsb = data->rx.regs.reg4.bits.bx_lsb;
 	uint8_t by_lsb = data->rx.regs.reg4.bits.by_lsb;
 	uint8_t bz_lsb = data->rx.regs.reg5.bits.bz_lsb;
 	
+	/* Combine MSB and LSB into 12-bit signed values */
 	data->x = (int16_t)((bx_msb << 4) | bx_lsb);
 	data->y = (int16_t)((by_msb << 4) | by_lsb);
 	data->z = (int16_t)((bz_msb << 4) | bz_lsb);
 	
-	/* Sign extend from 12 bits */
+	/* Sign extend from 12 bits to 16 bits */
 	if (data->x & 0x800) data->x |= 0xF000;
 	if (data->y & 0x800) data->y |= 0xF000;
 	if (data->z & 0x800) data->z |= 0xF000;
 
     if(config->temp_enabled == true) {
     	/* A1B6: Reg 3 bits 7:4 = TEMP_MSB (4 bits), Reg 6 = TEMP_LSB (8 bits) */
-        //uint8_t temp_msb = TLX493D_I2C_GET_BITS(data->rx.regs.reg3, 0xF0, 4);
     	uint8_t temp_msb = data->rx.regs.reg3.bits.temp_msb;
     	uint8_t temp_lsb = data->rx.regs.temp_lsb;
 	
@@ -94,6 +91,46 @@ static int tlx493d_i2c_sample_fetch(const struct device *dev, enum sensor_channe
 	    }
     }
     return 0;
+}
+
+/**
+ * @brief Convert 12-bit signed magnetic field value to milliTesla
+ * 
+ * Conversion formula from TLV493D-A1B6 datasheet:
+ * - 12-bit resolution: 0.098 mT/LSB
+ * - Linear measurement range: ±130 mT
+ * - Signed value with bit 11 as sign bit
+ * 
+ * Example: Raw value 0xF0F (-241 LSB) → -241 × 0.098 = -23.6 mT
+ * 
+ * @param raw_value 12-bit signed value from sensor (-2048 to +2047)
+ * @return Magnetic field density in milliTesla
+ */
+static inline float tlx493d_convert_magnetic_field_12bit(int16_t raw_value)
+{
+	/* TLV493D-A1B6 conversion factor for 12-bit resolution */
+	const float CONVERSION_FACTOR_12BIT = 0.098f; /* mT/LSB */
+	
+	return (float)raw_value * CONVERSION_FACTOR_12BIT;
+}
+
+/**
+ * @brief Convert 8-bit signed magnetic field value to milliTesla
+ * 
+ * Conversion formula from TLV493D-A1B6 datasheet:
+ * - 8-bit resolution: 1.56 mT/LSB
+ * 
+ * Example: Raw value 0x5D (93 LSB) → 93 × 1.56 = 145.1 mT
+ * 
+ * @param raw_value 8-bit signed value from sensor
+ * @return Magnetic field density in milliTesla
+ */
+static inline float tlx493d_convert_magnetic_field_8bit(int8_t raw_value)
+{
+	/* TLV493D-A1B6 conversion factor for 8-bit resolution */
+	const float CONVERSION_FACTOR_8BIT = 1.56f; /* mT/LSB */
+	
+	return (float)raw_value * CONVERSION_FACTOR_8BIT;
 }
 
 static int tlx493d_i2c_channel_get(const struct device *dev, enum sensor_channel chan,
@@ -108,65 +145,44 @@ static int tlx493d_i2c_channel_get(const struct device *dev, enum sensor_channel
 
     switch (chan) {
 	case SENSOR_CHAN_MAGN_X:
-		/* Convert to mT (milliTesla) */
-		value = data->x * config->mag_resolution;
-		int_part = (int32_t)value;
-		frac_part = (int32_t)((value - (float)int_part) * 1000000.0f);
-		if (value < 0 && frac_part < 0) frac_part = -frac_part;
-		val->val1 = int_part;
-		val->val2 = frac_part;
+		/* Convert 12-bit signed value to mT using datasheet formula */
+		value = tlx493d_convert_magnetic_field_12bit(data->x);
+		sensor_value_from_double(val, value);
 		break;
 		
 	case SENSOR_CHAN_MAGN_Y:
-		value = data->y * config->mag_resolution;
-		int_part = (int32_t)value;
-		frac_part = (int32_t)((value - (float)int_part) * 1000000.0f);
-		if (value < 0 && frac_part < 0) frac_part = -frac_part;
-		val->val1 = int_part;
-		val->val2 = frac_part;
+		/* Convert 12-bit signed value to mT using datasheet formula */
+		value = tlx493d_convert_magnetic_field_12bit(data->y);
+		sensor_value_from_double(val, value);
 		break;
 		
 	case SENSOR_CHAN_MAGN_Z:
-		value = data->z * config->mag_resolution;
+		/* Convert 12-bit signed value to mT using datasheet formula */
+		value = tlx493d_convert_magnetic_field_12bit(data->z);
 		int_part = (int32_t)value;
 		frac_part = (int32_t)((value - (float)int_part) * 1000000.0f);
-		if (value < 0 && frac_part < 0) frac_part = -frac_part;
-		val->val1 = int_part;
-		val->val2 = frac_part;
+		sensor_value_from_double(val, value);
 		break;
 		
 	case SENSOR_CHAN_MAGN_XYZ:
 		/* X component */
-		value = data->x * config->mag_resolution;
-		int_part = (int32_t)value;
-		frac_part = (int32_t)((value - (float)int_part) * 1000000.0f);
-		if (value < 0 && frac_part < 0) frac_part = -frac_part;
-		val[0].val1 = int_part;
-		val[0].val2 = frac_part;
+		value = tlx493d_convert_magnetic_field_12bit(data->x);
+		sensor_value_from_double(&val[0], value);
 		/* Y component */
-		value = data->y * config->mag_resolution;
-		int_part = (int32_t)value;
-		frac_part = (int32_t)((value - (float)int_part) * 1000000.0f);
-		if (value < 0 && frac_part < 0) frac_part = -frac_part;
+		value = tlx493d_convert_magnetic_field_12bit(data->y);
+		sensor_value_from_double(&val[1], value);
 		val[1].val1 = int_part;
 		val[1].val2 = frac_part;
 		/* Z component */
-		value = data->z * config->mag_resolution;
-		int_part = (int32_t)value;
-		frac_part = (int32_t)((value - (float)int_part) * 1000000.0f);
-		if (value < 0 && frac_part < 0) frac_part = -frac_part;
-		val[2].val1 = int_part;
-		val[2].val2 = frac_part;
+		value = tlx493d_convert_magnetic_field_12bit(data->z);
+		sensor_value_from_double(&val[2], value);
 		break;
 		
 	case SENSOR_CHAN_DIE_TEMP:
 		/* Convert to degrees Celsius */
 		value = (data->temperature - config->temp_offset) * config->temp_mult;
-		int_part = (int32_t)value;
-		frac_part = (int32_t)((value - (float)int_part) * 1000000.0f);
-		if (value < 0 && frac_part < 0) frac_part = -frac_part;
-		val->val1 = int_part;
-		val->val2 = frac_part;
+		value += 25.0f; /* Add 25°C offset */
+		sensor_value_from_double(val, value);
 		break;
 		
 	default:
