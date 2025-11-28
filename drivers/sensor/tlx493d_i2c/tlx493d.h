@@ -21,12 +21,12 @@
 typedef union {
     uint8_t value;
     struct {
-        uint8_t low        : 1;  /* bit 0 */
-        uint8_t fast       : 1;  /* bit 1 */
-        uint8_t int_en     : 1;  /* bit 2 */
+        uint8_t low        : 1;  /* bit 0 low power mode */
+        uint8_t fast       : 1;  /* bit 1 fast mode */
+        uint8_t int_en     : 1;  /* bit 2 enable interrupt */
         uint8_t reserved1  : 2;  /* bit 3-4 */
-        uint8_t iic_addr   : 2;  /* bit 5-6 */
-        uint8_t p          : 1;  /* bit 7 */
+        uint8_t iic_addr   : 2;  /* bit 5-6  */
+        uint8_t p          : 1;  /* bit 7 parity bit */
     } bits;
 } tlx493d_i2c_mod1_t;
 
@@ -34,8 +34,8 @@ typedef union {
     uint8_t value;
     struct {
         uint8_t reserved2  : 5;  /* bit 0-4 */
-        uint8_t pt         : 1;  /* bit 5 */
-        uint8_t lp         : 1;  /* bit 6 */
+        uint8_t pt         : 1;  /* bit 5 enable parity test */
+        uint8_t lp         : 1;  /* bit 6 enable low power period mode (ULP) */
         uint8_t t          : 1;  /* bit 7 enable temperature sensor */
     } bits;
 } tlx493d_i2c_mod2_t;
@@ -107,6 +107,7 @@ struct tlx493d_i2c_config {
     struct i2c_dt_spec i2c;
     enum tlx493d_operation_mode meas_mode;
     bool temp_enabled;
+    bool parity_enabled;
     int temp_offset;
     float temp_mult;
     float mag_resolution;

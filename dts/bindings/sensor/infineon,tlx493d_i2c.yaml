@@ -24,6 +24,10 @@ properties:
       - mc
     default: mc
 
+  parity_enabled:
+    type: boolean
+    description: Enable parity bit checking
+
   temp_enabled:
     type: boolean
     description: Enable temperature measurement

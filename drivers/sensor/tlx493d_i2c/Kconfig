@@ -13,6 +13,18 @@ config TLX493D_I2C_TRIGGER
     bool "Enable trigger support"
     default y
 
+config TLX493D_I2C_PARITY_ENABLED
+    bool "Enable parity bit"
+    default y
+    help
+      Enable parity bit in communication.
+
+config TLX493D_I2C_TEMP_ENABLED
+    bool "Enable temperature sensor"
+    default y
+    help
+      Enable reading temperature data from the sensor.
+
 config TLX493D_I2C_TEMP_OFFSET
     int "Temperature offset"
     default 340
