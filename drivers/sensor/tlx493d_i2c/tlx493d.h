@@ -9,6 +9,7 @@
 #include <zephyr/device.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/i2c.h>
+#include <zephyr/drivers/gpio.h>
 
 #define TLV493D_WRITE_BUFFER_SIZE 4
 
@@ -110,6 +111,9 @@ struct tlx493d_i2c_config {
     int temp_offset;
     float temp_mult;
     float mag_resolution;
+#ifdef CONFIG_TLX493D_I2C_TRIGGER
+    struct gpio_dt_spec int_gpio;
+#endif
 };
 
 struct tlx493d_i2c_data {
@@ -121,6 +125,28 @@ struct tlx493d_i2c_data {
     int16_t z;
     int16_t temperature;
     struct k_mutex lock;
+#ifdef CONFIG_TLX493D_I2C_TRIGGER
+    const struct device *dev;
+    struct gpio_callback gpio_cb;
+    sensor_trigger_handler_t data_ready_handler;
+    const struct sensor_trigger *data_ready_trigger;
+    struct k_work work;
+#if defined(CONFIG_TLX493D_I2C_TRIGGER_OWN_THREAD)
+    K_KERNEL_STACK_MEMBER(thread_stack, CONFIG_TLX493D_I2C_THREAD_STACK_SIZE);
+    struct k_sem gpio_sem;
+    struct k_thread thread;
+#elif defined(CONFIG_TLX493D_I2C_TRIGGER_GLOBAL_THREAD)
+    struct k_work work;
+#endif
+#endif /* CONFIG_TLX493D_I2C_TRIGGER */
 };
+
+#ifdef CONFIG_TLX493D_I2C_TRIGGER
+int tlx493d_i2c_trigger_set(const struct device *dev,
+                            const struct sensor_trigger *trig,
+                            sensor_trigger_handler_t handler);
+
+int tlx493d_i2c_init_interrupt(const struct device *dev);
+#endif
 
 #endif /* ZEPHYR_DRIVERS_SENSOR_TLX493D_TLX493D_H_ */

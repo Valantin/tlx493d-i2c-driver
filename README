@@ -23,3 +23,112 @@ This driver provides a simple interface to communicate with the TLX493D 3D magne
 ## Installation
 
 Clone this repository and include the driver files in your project:
+
+## Device Tree Configuration
+
+### Basic Configuration
+
+```dts
+&i2c0 {
+    status = "okay";
+    clock-frequency = <I2C_BITRATE_FAST>;
+
+    tlx493d@5e {
+        compatible = "infineon,tlx493d_i2c";
+        reg = <0x5e>;
+        status = "okay";
+        
+        /* Operating mode */
+        operating_mode = "mc";  /* master-controlled */
+        
+        /* Temperature sensor */
+        temp_enabled;
+        temp_offset = <340>;
+        temp_mult = <110>;
+        
+        /* Magnetic resolution */
+        mag_resolution = <13>;
+    };
+};
+```
+
+### With Interrupt Support
+
+```dts
+&i2c0 {
+    tlx493d@5e {
+        compatible = "infineon,tlx493d_i2c";
+        reg = <0x5e>;
+        
+        /* Interrupt pin for data ready */
+        irq_gpios = <&gpio0 23 GPIO_ACTIVE_LOW>;
+        
+        operating_mode = "fast";
+        temp_enabled;
+    };
+};
+```
+
+## Kconfig Options
+
+```kconfig
+CONFIG_TLX493D_I2C=y
+
+# Enable trigger support
+CONFIG_TLX493D_I2C_TRIGGER=y
+
+# Choose trigger mode
+CONFIG_TLX493D_I2C_TRIGGER_GLOBAL_THREAD=y
+# or
+CONFIG_TLX493D_I2C_TRIGGER_OWN_THREAD=y
+
+# Thread configuration (if using own thread)
+CONFIG_TLX493D_I2C_THREAD_PRIORITY=10
+CONFIG_TLX493D_I2C_THREAD_STACK_SIZE=1024
+
+# Temperature support
+CONFIG_TLX493D_I2C_TEMP_ENABLED=y
+CONFIG_TLX493D_I2C_TEMP_OFFSET=340
+CONFIG_TLX493D_I2C_TEMP_MULT=110
+
+# Magnetic resolution
+CONFIG_TLX493D_I2C_MAG_RESOLUTION=13
+```
+
+## Operating Modes
+
+- `powerdown`: 0 Hz - Sensor powered down
+- `fast`: 3.3 kHz - Fast measurement rate
+- `lp`: 100 Hz - Low power mode
+- `ulp`: 10 Hz - Ultra low power mode
+- `mc`: Master controlled - Up to 3.3 kHz, MCU triggered
+
+## Sensor Channels
+
+- `SENSOR_CHAN_MAGN_X`: Magnetic field X-axis (mT)
+- `SENSOR_CHAN_MAGN_Y`: Magnetic field Y-axis (mT)
+- `SENSOR_CHAN_MAGN_Z`: Magnetic field Z-axis (mT)
+- `SENSOR_CHAN_MAGN_XYZ`: All magnetic axes
+- `SENSOR_CHAN_DIE_TEMP`: Die temperature (°C)
+
+## Hardware Connection
+
+```
+TLX493D      MCU
+--------     ----
+VDD    ----> 3.3V
+GND    ----> GND
+SDA    ----> I2C SDA + GPIO INT (with pull-up 4.7kΩ-10kΩ)
+SCL    ----> I2C SCL (with pull-up 4.7kΩ-10kΩ)
+```
+
+**Important Notes**:
+- **I2C pull-up resistors are required** on both SDA and SCL (typically 4.7kΩ to 10kΩ)
+- **SDA is shared for interrupt**: The sensor pulls SDA low when data is ready
+- The MCU pin connected to SDA must support both I2C and GPIO interrupt modes
+- Between I2C transactions, the pin can detect low level from the sensor as interrupt
+- External pull-up on SDA is critical for both I2C operation and interrupt detection
+
+## License
+
+Apache-2.0

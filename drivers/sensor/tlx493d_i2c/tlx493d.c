@@ -291,6 +291,14 @@ static int tlx493d_i2c_init(const struct device *dev)
 		return ret;
 	}
 
+#ifdef CONFIG_TLX493D_I2C_TRIGGER
+	ret = tlx493d_i2c_init_interrupt(dev);
+	if (ret < 0) {
+		LOG_WRN("Failed to initialize interrupt: %d", ret);
+		/* Continue anyway, trigger support will be disabled */
+	}
+#endif
+
     LOG_INF("TLX493D I2C sensor initialized");
     return 0;
 }
@@ -298,6 +306,9 @@ static int tlx493d_i2c_init(const struct device *dev)
 static const struct sensor_driver_api tlx493d_i2c_driver_api = {
     .sample_fetch = tlx493d_i2c_sample_fetch,
     .channel_get = tlx493d_i2c_channel_get,
+#ifdef CONFIG_TLX493D_I2C_TRIGGER
+    .trigger_set = tlx493d_i2c_trigger_set,
+#endif
 };
 
 #define TLX493D_I2C_DEFINE(inst)                                                                  \
@@ -309,6 +320,8 @@ static const struct sensor_driver_api tlx493d_i2c_driver_api = {
         .temp_offset = DT_INST_PROP_OR(inst, temp_offset, CONFIG_TLX493D_I2C_TEMP_OFFSET),               \
         .temp_mult = DT_INST_PROP_OR(inst, temp_mult, CONFIG_TLX493D_I2C_TEMP_MULT) / 100.0f,                     \
         .mag_resolution = DT_INST_PROP_OR(inst, mag_resolution, CONFIG_TLX493D_I2C_MAG_RESOLUTION) / 100.0f,      \
+        IF_ENABLED(CONFIG_TLX493D_I2C_TRIGGER,                                                \
+                   (.int_gpio = GPIO_DT_SPEC_INST_GET_OR(inst, irq_gpios, {0}),))             \
     };                                                                                        \
     SENSOR_DEVICE_DT_INST_DEFINE(inst, tlx493d_i2c_init, NULL, &tlx493d_i2c_data_##inst,              \
                      &tlx493d_i2c_config_##inst, POST_KERNEL,                                     \
