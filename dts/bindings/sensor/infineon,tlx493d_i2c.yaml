@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: Infineon TLV493D magnetic 3-axis I2C sensor
+
+compatible: "infineon,tlx493d_i2c"
+
+include: i2c-device.yaml
+
+properties:
+  irq_gpios:
+    type: phandle-array
+    required: false
+    description: Optional interrupt GPIO
+
+  operating_mode:
+    type: string
+    required: false
+    description: Operating mode of the sensor
+    enum:
+      - powerdown
+      - ulp
+      - lp
+      - fast
+      - mc
+    default: mc
+
+  temp_enabled:
+    type: boolean
+    description: Enable temperature measurement
+
+  temp_offset:
+    type: int
+    required: false
+    description: Temperature offset in degrees Celsius
+    default: 340
+
+  temp_mult:
+    type: int
+    required: false
+    description: Temperature multiplier in percent
+    default: 110
+
+  mag_resolution:
+    type: int
+    required: false
+    description: Magnetic field resolution in percent
+    default: 13

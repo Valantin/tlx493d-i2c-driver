@@ -1,0 +1,11 @@
+# Copyright (c) 2024
+# SPDX-License-Identifier: Apache-2.0
+
+config ZEPHYR_TLX493D_I2C_MODULE
+	bool
+
+menu "TLX493D 3D Magnetic Sensor"
+
+rsource "drivers/sensor/tlx493d_i2c/Kconfig"
+
+endmenu

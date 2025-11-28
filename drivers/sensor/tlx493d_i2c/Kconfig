@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig TLX493D_I2C
+    bool "Infineon TLX493D 3-axis magnetic I2C sensor"
+    default y
+    depends on I2C
+    help
+      Enable driver for TLX493D magnetic field sensor.
+
+if TLX493D_I2C
+
+config TLX493D_I2C_TRIGGER
+    bool "Enable trigger support"
+    default y
+
+config TLX493D_I2C_TEMP_OFFSET
+    int "Temperature offset"
+    default 340
+    help
+      Temperature sensor offset value.
+
+config TLX493D_I2C_TEMP_MULT
+    int "Temperature multiplier (x100)"
+    default 110
+    help
+      Temperature multiplier scaled by 100 (1.1 * 100 = 110).
+
+config TLX493D_I2C_MAG_RESOLUTION
+    int "Magnetic resolution (x100)"
+    default 13
+    help
+      Magnetic field resolution in mT scaled by 100 (0.13 * 100 = 13).
+
+endif
