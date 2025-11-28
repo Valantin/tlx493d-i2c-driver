@@ -189,7 +189,8 @@ static int tlx493d_attr_get(const struct device *dev, enum sensor_channel chan,
 {
     return -ENOTSUP;
 }
-static int tlx493d_i2c_set_mode(const struct device *dev)
+
+static int tlx493d_i2c_config(const struct device *dev)
 {
     struct tlx493d_i2c_data *data = dev->data;
     const struct tlx493d_i2c_config *config = dev->config;
@@ -230,6 +231,18 @@ static int tlx493d_i2c_set_mode(const struct device *dev)
 			LOG_ERR("Invalid measurement mode");
 			k_mutex_unlock(&data->lock);
 			return -EINVAL;
+	}
+
+    if(config->temp_enabled == true) {
+		data->tx.regs.mod2.bits.t = 0x0;
+	} else {
+		data->tx.regs.mod2.bits.t = 0x1;
+	}
+
+    if(config->parity_enabled == true) {
+		data->tx.regs.mod2.bits.pt = 0x1;
+	} else {
+		data->tx.regs.mod2.bits.pt = 0x0;
 	}
 
 	/* Calculate and set parity bit */
@@ -276,7 +289,7 @@ static int tlx493d_i2c_init(const struct device *dev)
 	data->factory_settings.regs.mod2.value = data->rx.regs.facset3;
 
     /* Set default measurement mode */
-    ret = tlx493d_i2c_set_mode(dev);
+    ret = tlx493d_i2c_config(dev);
     if (ret < 0) {
         LOG_ERR("Failed to set measurement mode: %d", ret);
         return ret;
@@ -309,6 +322,7 @@ static const struct sensor_driver_api tlx493d_i2c_driver_api = {
         .temp_offset = DT_INST_PROP_OR(inst, temp_offset, CONFIG_TLX493D_I2C_TEMP_OFFSET),               \
         .temp_mult = DT_INST_PROP_OR(inst, temp_mult, CONFIG_TLX493D_I2C_TEMP_MULT) / 100.0f,                     \
         .mag_resolution = DT_INST_PROP_OR(inst, mag_resolution, CONFIG_TLX493D_I2C_MAG_RESOLUTION) / 100.0f,      \
+		.parity_enabled = DT_INST_PROP_OR(inst, parity_enabled, CONFIG_TLX493D_I2C_PARITY_ENABLED), \
     };                                                                                        \
     SENSOR_DEVICE_DT_INST_DEFINE(inst, tlx493d_i2c_init, NULL, &tlx493d_i2c_data_##inst,              \
                      &tlx493d_i2c_config_##inst, POST_KERNEL,                                     \
